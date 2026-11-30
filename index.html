@@ -216,7 +216,7 @@ details.card:not([open])>summary{border-bottom:0}
 <button type="submit" class="log-btn">Log set</button>
 <p class="log-msg" id="lf-msg"></p>
 </div></form>
-<article class="card"><div class="card-head"><div class="card-title">Personal bests</div><div></div><div class="card-right" id="pb-count"></div></div><div id="pb-rows"></div></article>
+<details class="card" id="pbs" open><summary class="card-head"><div class="card-title">Personal bests</div><div></div><div class="card-right" id="pb-count"></div></summary><div id="pb-rows"></div></details>
 <details class="card" id="hist"><summary class="card-head"><div class="card-title">All logs</div><div></div><div class="card-right"><span id="hist-count"></span></div></summary><div id="hist-rows"></div></details>
 </div>
 </section>
@@ -246,7 +246,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!reloaded){reloaded=true;location.reload()}});
 }
 /* auto-update: when the app comes back to the screen, check GitHub for a newer version and reload */
-var APP_VERSION='2026-11-30.8',lastCheck=0;
+var APP_VERSION='2026-11-30.9',lastCheck=0;
 function checkVersion(){if(location.protocol!=='https:'||Date.now()-lastCheck<30000)return;lastCheck=Date.now();
  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
   var m=t.match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)location.reload()}).catch(function(){})}
@@ -255,7 +255,7 @@ window.addEventListener('pageshow',checkVersion);
 
 /* ---------- data ---------- */
 var GYM={
- quads:{name:'Quads & Hamstrings',ex:[['Hip thrust','4 × 6–10',1],['Leg extensions','4 × 10–15'],['Leg press','4 × 6–10',1],['Lying hamstring curls','4 × 8–12'],['Seated hamstring curls','4 × 8–12']]},
+ quads:{name:'Quads & Hamstrings',ex:[['Hip thrust','4 × 6–10',1],['Leg extensions','4 × 10–15'],['Seated hamstring curls','4 × 8–12'],['Leg press','4 × 6–10',1],['Lying hamstring curls','4 × 8–12']]},
  shoulders:{name:'Shoulders & Calves',ex:[['Dumbbell lateral raises','4 × 8–12'],['Machine lateral raises','4 × 10–15'],['Rear delt machine fly','4 × 10–15'],['Heavy shrugs','4 × 6–10',1],['Seated calf raises','4 × 10–15']]},
  chest:{name:'Chest & Triceps',ex:[['Bench press','4 × 3–5',1],['Incline machine press','4 × 8–12'],['Triceps pushdowns','4 × 8–12'],['Overhead triceps extensions','4 × 10–15'],['Weighted abs','4 × 10–15',1]]},
  back:{name:'Back & Biceps',ex:[['Bodyweight pull-ups','4 × 10–15',1],['Machine rows','4 × 8–12'],['Straight-arm cable pulldowns','4 × 10–15'],['Heavy hammer curls','4 × 6–8',1],['EZ-bar curls','4 × 8–12']]}
@@ -408,7 +408,7 @@ function render(){
 
 /* ---------- views ---------- */
 var navBtn=document.getElementById('nav-btn'),ARROW='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>',BACK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>';
-var VIEWS=[['','home','Training','Marathon'],['#plan','planview','Marathon','Gym'],['#gym','gymview','Gym','Today']];
+var VIEWS=[['','home','Training','Marathon'],['#plan','planview','Training','Gym'],['#gym','gymview','Training','Today']];
 function cur(){for(var i=0;i<VIEWS.length;i++)if(VIEWS[i][0]===location.hash)return i;return 0}
 function route(){var c=cur();
  VIEWS.forEach(function(v,i){document.getElementById(v[1]).hidden=i!==c});
@@ -454,7 +454,7 @@ function openSheet(name,k){
  document.getElementById('sx-kicker').textContent=g.name;document.getElementById('sx-name').textContent=name;
  document.getElementById('lf-date').value=iso(new Date());document.getElementById('lf-load').value='';document.getElementById('lf-reps').value='';
  document.getElementById('lf-msg').textContent='';document.getElementById('lf-msg').className='log-msg';
- document.getElementById('hist').open=false;document.getElementById('sheet-body').scrollTop=0;
+ document.getElementById('hist').open=false;document.getElementById('pbs').open=true;document.getElementById('sheet-body').scrollTop=0;
  drawSheet();sheet.style.transform='';sheet.classList.add('show');back.classList.add('show');sheet.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
 function closeSheet(){if(!curEx)return;closePop();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
  sheet.style.transform='';sheet.classList.remove('show');back.classList.remove('show');sheet.setAttribute('aria-hidden','true');document.body.style.overflow='';curEx=null}
