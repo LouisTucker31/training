@@ -111,7 +111,7 @@ button.tag{cursor:pointer}
 .tip-h{font-weight:700;margin-bottom:4px;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#c9cdd2}
 .tip-r{display:flex;justify-content:space-between;gap:16px;padding:2px 0;font-variant-numeric:tabular-nums;color:#d4d8dd}
 .tip-r span:last-child{white-space:nowrap}.tip-r.pri{color:#fff;font-weight:700}
-.split-row{align-items:center}.split-row>span{white-space:nowrap}.split-row .r-num .tag{margin:0 8px 0 0}
+.split-row{align-items:center}.split-row>span:first-child{white-space:nowrap}.split-row>.r-num{text-align:right;text-wrap:balance}.split-row .r-num .tag{margin:0 8px 0 0}
 .bar{position:sticky;top:0;z-index:10;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:env(safe-area-inset-top) calc(var(--gutter) + env(safe-area-inset-right)) 0 calc(var(--gutter) + env(safe-area-inset-left))}
 .bar-in{max-width:var(--width);margin:0 auto;height:56px;display:flex;align-items:center;justify-content:space-between;gap:var(--s2)}
 .brand{color:var(--ink);font-weight:var(--fw-heading);font-size:17px;letter-spacing:-.01em}
@@ -166,17 +166,19 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.service
 
 /* ---------- data ---------- */
 var GYM={
- legs:{name:'Legs',ex:[['Hip thrusts','4 × 6–10',1],['Leg extensions','4 × 10–15'],['Leg press','4 × 6–10',1],['Seated hamstring curls','4 × 8–12'],['Lying hamstring curls','4 × 8–12'],['Seated calf raises','4 × 10–15']]},
- push:{name:'Push',ex:[['Bench press','4 × 3–5',1],['Incline machine press','4 × 8–12'],['Dumbbell lateral raises','4 × 8–12'],['Machine lateral raises','4 × 10–15'],['Heavy shrugs','4 × 6–10',1],['Abs','4 × 10–15',1]]},
- pull:{name:'Pull & Arms',ex:[['Bodyweight pull-ups','4 × 10–15',1],['Machine rows','4 × 8–12'],['Hammer curls','4 × 6–8',1],['EZ-bar curls','4 × 8–12'],['Triceps pushdowns','4 × 8–12'],['Overhead triceps extensions','4 × 10–15']]}
+ quads:{name:'Quads & Hamstrings',ex:[['Leg press','4 × 6–10',1],['Hip thrust','4 × 6–10',1],['Leg extensions','4 × 10–15'],['Seated hamstring curls','4 × 8–12'],['Lying hamstring curls','4 × 8–12']]},
+ shoulders:{name:'Shoulders & Calves',ex:[['Dumbbell lateral raises','4 × 8–12'],['Machine lateral raises','4 × 10–15'],['Rear delt machine fly','4 × 10–15'],['Heavy shrugs','4 × 6–10',1],['Seated calf raises','4 × 10–15']]},
+ chest:{name:'Chest & Triceps',ex:[['Bench press','4 × 3–5',1],['Incline machine press','4 × 8–12'],['Triceps pushdowns','4 × 8–12'],['Overhead triceps extensions','4 × 10–15'],['Weighted abs','4 × 10–15',1]]},
+ back:{name:'Back & Biceps',ex:[['Bodyweight pull-ups','4 × 10–15',1],['Machine rows','4 × 8–12'],['Straight-arm cable pulldowns','4 × 10–15'],['Heavy hammer curls','4 × 6–8',1],['EZ-bar curls','4 × 8–12']]}
 };
+function sets(g){return g.ex.reduce(function(t,e){return t+(e[3]||parseInt(e[1],10)||0)},0)}
 var DAYS=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
 var DSHORT=['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
 var MONTHS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 var MONTHS_L=['January','February','March','April','May','June','July','August','September','October','November','December'];
 /* fixed weekly split (runs come from the marathon plan) */
-var SPLIT=[[{t:'gym',k:'legs'}],[{t:'gym',k:'push'}],[{t:'bjj'}],[{t:'bjj'}],[{t:'gym',k:'pull'}],[],[{t:'rec'}]];
-var SPLIT_LABEL=['Legs','Push + Easy run','BJJ','BJJ','Pull & Arms','Long run','Recovery'];
+var SPLIT=[[{t:'gym',k:'quads'}],[{t:'gym',k:'shoulders'}],[{t:'bjj'}],[{t:'bjj'}],[{t:'gym',k:'chest'}],[{t:'gym',k:'back'}],[{t:'rec'}]];
+var SPLIT_LABEL=['Quads & Hamstrings','Shoulders & Calves + Easy run','BJJ','BJJ','Chest & Triceps','Back & Biceps + Long run','Recovery'];
 
 var E='6:15–6:45',L1='6:00–6:30',L2='6:25–6:55';
 function easy(t,km){return{d:1,n:'Easy run',p:E,tm:t,km:km}}
@@ -242,7 +244,7 @@ function runKm(list){var t=list.filter(function(x){return x.t==='run'&&x.r.km!=n
 
 function tagHtml(r){if(!r.tag)return'';var c=r.race?' tag-race':r.opt?' tag-opt':'';return'<button type="button" class="tag'+c+'" data-tip="'+esc(r.tip||'')+'" aria-expanded="false">'+r.tag+'</button>'}
 function blockHtml(x){
- if(x.t==='gym'){var g=GYM[x.k],h='<div class="block"><div class="row"><div><span class="s-name">'+g.name+'</span><span class="tag">Gym</span></div><div class="r-num">24 sets</div></div>';
+ if(x.t==='gym'){var g=GYM[x.k],h='<div class="block"><div class="row"><div><span class="s-name">'+g.name+'</span><span class="tag">Gym</span></div><div class="r-num">'+sets(g)+' sets</div></div>';
   g.ex.forEach(function(e){h+='<div class="row ex'+(e[2]?' pri':'')+'"><span class="s-name">'+e[0]+'</span><span class="r-num">'+e[1]+'</span></div>'});return h+'</div>'}
  if(x.t==='run'){var r=x.r,sub=[r.p?r.p+(/\d$/.test(r.p)?' /km':''):'',r.tm].filter(Boolean).join(' · ');
   return'<div class="block"><div class="row'+(r.race?' race':'')+(r.opt?' muted':'')+'"><div><span class="s-name">'+esc(r.n)+'</span>'+tagHtml(r)+'</div><div class="r-num">'+(r.km!=null?r.km+'km':'')+'</div>'+(sub?'<div class="r-sub">'+sub+'</div>':'')+'</div></div>'}
@@ -310,7 +312,7 @@ window.addEventListener('hashchange',route);
 
 /* ---------- tooltips ---------- */
 function hide(){if(!curTip)return;tip.classList.remove('show');curTip.setAttribute('aria-expanded','false');curTip=null}
-function show(b){hide();curTip=b;b.setAttribute('aria-expanded','true');if(b.dataset.gym){var g=GYM[b.dataset.gym];tip.innerHTML='<div class="tip-h">'+g.name+' · 24 sets</div>'+g.ex.map(function(e){return'<div class="tip-r'+(e[2]?' pri':'')+'"><span>'+e[0]+'</span><span>'+e[1]+'</span></div>'}).join('')}else tip.textContent=b.dataset.tip;tip.classList.remove('below');
+function show(b){hide();curTip=b;b.setAttribute('aria-expanded','true');if(b.dataset.gym){var g=GYM[b.dataset.gym];tip.innerHTML='<div class="tip-h">'+g.name+' · '+sets(g)+' sets</div>'+g.ex.map(function(e){return'<div class="tip-r'+(e[2]?' pri':'')+'"><span>'+e[0]+'</span><span>'+e[1]+'</span></div>'}).join('')}else tip.textContent=b.dataset.tip;tip.classList.remove('below');
  var r=b.getBoundingClientRect(),w=tip.offsetWidth,h=tip.offsetHeight,vw=document.documentElement.clientWidth;
  var cx=r.left+r.width/2,left=Math.min(Math.max(12,cx-w/2),vw-w-12),top=r.top-h-10;
  if(top<12){top=r.bottom+10;tip.classList.add('below')}
