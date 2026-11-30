@@ -119,7 +119,7 @@ button.tag{cursor:pointer}
 .nav-btn:active{border-color:var(--ink);color:var(--ink)}
 .nav-btn svg{width:14px;height:14px}
 .view[hidden]{display:none}
-.card.gym-today{border-color:var(--ink)}.card.gym-today .card-head{box-shadow:inset 3px 0 0 var(--ink)}
+.card.gym-off .row{opacity:.45}
 </style></head><body>
 <header class="bar"><div class="bar-in"><span class="brand" id="brand">Training</span>
 <button type="button" class="nav-btn" id="nav-btn"></button></div></header>
@@ -155,10 +155,11 @@ button.tag{cursor:pointer}
 
 <div class="view" id="gymview" hidden>
 <section aria-labelledby="gy">
-<p class="kicker">Gym · 4 sessions a week</p><h2 id="gy" class="section-title">Gym training</h2>
-<p class="section-intro">Four sessions alongside running and BJJ. Heavy lifts are in bold.</p>
+<p class="kicker">Gym · 4 sessions a week</p><h2 id="gy" class="section-title">Gym plan</h2>
+<p class="section-intro">Weights only. Runs follow the marathon plan.</p>
 <div class="stats" id="gstats"></div>
 <div class="stack" id="gym" style="margin-top:var(--s5)"></div>
+<p class="footnote">The next session is shown in full; the others are faded. Heavy lifts are in bold.</p>
 </section>
 </div>
 </main>
@@ -317,8 +318,8 @@ function render(){
   '<div class="stat"><span class="stat-label">Weekly sets</span><span class="stat-value">'+total+'</span><span class="stat-sub">'+(total/gd.length)+' per session</span></div>'+
   '<div class="stat"><span class="stat-label">Next session</span><span class="stat-value">'+(next.n===0?'Today':next.n===1?'Tomorrow':DSHORT[next.j])+'</span><span class="stat-sub">'+GYM[next.k].name+'</span></div>'+
   '<div class="stat"><span class="stat-label">Heavy lifts</span><span class="stat-value">'+heavy+'</span><span class="stat-sub">In bold below</span></div>';
- document.getElementById('gym').innerHTML=gd.map(function(e){var g=GYM[e[1]],isT=e[0]===tw;
-  return'<article class="card'+(isT?' gym-today':'')+'"><div class="card-head"><div class="card-title">'+(isT?'Today':DSHORT[e[0]])+'</div><div class="week-dates">'+esc(g.name)+'</div><div class="card-right">'+sets(g)+'<small>sets</small></div></div><div class="block">'+
+ document.getElementById('gym').innerHTML=gd.map(function(e){var g=GYM[e[1]];
+  return'<article class="card'+(e[0]===next.j?'':' gym-off')+'"><div class="card-head"><div class="card-title">'+DSHORT[e[0]]+'</div><div class="week-dates">'+esc(g.name)+'</div><div class="card-right">'+sets(g)+'<small>sets</small></div></div><div class="block">'+
   g.ex.map(function(x){return'<div class="row ex'+(x[2]?' pri':'')+'"><span class="s-name">'+x[0]+'</span><span class="r-num">'+x[1]+'</span></div>'}).join('')+'</div></article>'}).join('');
  // milestones
  document.getElementById('milestones').innerHTML=MS.map(function(m){var p=m[0].split('-'),d=new Date(+p[0],+p[1]-1,+p[2]);
@@ -327,7 +328,7 @@ function render(){
 
 /* ---------- views ---------- */
 var navBtn=document.getElementById('nav-btn'),ARROW='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg>',BACK='<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3L5 8l5 5"/></svg>';
-var VIEWS=[['','home','Training','Marathon plan'],['#plan','planview','Plan','Gym'],['#gym','gymview','Gym','Today']];
+var VIEWS=[['','home','Training','Marathon'],['#plan','planview','Marathon','Gym'],['#gym','gymview','Gym','Today']];
 function cur(){for(var i=0;i<VIEWS.length;i++)if(VIEWS[i][0]===location.hash)return i;return 0}
 function route(){var c=cur();
  VIEWS.forEach(function(v,i){document.getElementById(v[1]).hidden=i!==c});

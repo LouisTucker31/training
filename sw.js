@@ -1,7 +1,7 @@
 // Offline support for the Training app.
 // Serves the cached page instantly, then refreshes the cache in the background,
 // so edits pushed to GitHub show up on the next open.
-const CACHE = 'training-v3';
+const CACHE = 'training-v4';
 const FILES = ['./', './index.html'];
 
 self.addEventListener('install', e => {
