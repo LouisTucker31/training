@@ -173,7 +173,12 @@ icons:[{src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAgAAAAIACAIAAAB7GkOtA
 try{var u=location.href.replace(/[#?].*$/,'');mf.start_url=u;mf.scope=u.replace(/[^/]*$/,'');
 document.getElementById('manifest').href=URL.createObjectURL(new Blob([JSON.stringify(mf)],{type:'application/manifest+json'}));}catch(e){}
 
-if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').catch(function(){})}
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ var hadSW=!!navigator.serviceWorker.controller,reloaded=false;
+ navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(function(r){
+  r.update();document.addEventListener('visibilitychange',function(){if(!document.hidden)r.update()})}).catch(function(){});
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!reloaded){reloaded=true;location.reload()}});
+}
 
 /* ---------- data ---------- */
 var GYM={

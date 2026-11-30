@@ -1,11 +1,15 @@
 // Offline support for the Training app.
-// Serves the cached page instantly, then refreshes the cache in the background,
-// so edits pushed to GitHub show up on the next open.
-const CACHE = 'training-v4';
+// Pages load from the network first (so pushed changes show straight away),
+// and fall back to the cached copy when offline.
+const CACHE = 'training-v5';
 const FILES = ['./', './index.html'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then(c => c.addAll(FILES.map(u => new Request(u, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', e => {
@@ -17,15 +21,22 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  const isPage = req.mode === 'navigate' || /\/$|\.html$/.test(new URL(req.url).pathname);
+  if (isPage) {
+    // Network first, bypassing the browser's HTTP cache.
+    e.respondWith(
+      fetch(req, { cache: 'no-store' })
+        .then(res => {
+          if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
+          return res;
+        })
+        .catch(() => caches.match(req, { ignoreSearch: true }).then(r => r || caches.match('./index.html')))
+    );
+    return;
+  }
   e.respondWith(
-    caches.open(CACHE).then(cache =>
-      cache.match(e.request, { ignoreSearch: true }).then(cached => {
-        const fresh = fetch(e.request)
-          .then(res => { if (res.ok) cache.put(e.request, res.clone()); return res; })
-          .catch(() => cached || cache.match('./index.html'));
-        return cached || fresh;
-      })
-    )
+    caches.match(req, { ignoreSearch: true }).then(cached => cached || fetch(req))
   );
 });
