@@ -155,6 +155,10 @@ details.card:not([open])>summary{border-bottom:0}
 .pop{position:fixed;z-index:41;left:50%;top:50%;width:min(360px,calc(100vw - 32px));transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 10px 30px rgba(17,17,17,.14)}
 .pop.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
 .pop .log-grid{grid-template-columns:1fr 1fr}.pop .log-grid label:first-child{grid-column:1/-1}
+.pop .note-field{grid-column:1/-1}
+.pop textarea{display:block;width:100%;min-height:84px;margin:0;font:inherit;font-size:16px;line-height:1.45;color:var(--ink);background:var(--bg);border:1px solid var(--line-strong);border-radius:10px;padding:10px 12px;resize:none;-webkit-appearance:none;appearance:none}
+.pop textarea:focus{outline:none;border-color:var(--ink)}
+.pop textarea::placeholder{color:var(--muted);opacity:.7}
 .pop-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .btn-ghost{height:46px;font:inherit;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line-strong);border-radius:10px;cursor:pointer}
 .btn-ghost.warn{color:#b42318;border-color:#f1c4bf}
@@ -227,6 +231,7 @@ details.card:not([open])>summary{border-bottom:0}
 <label><span class="label">Date</span><input type="date" id="pe-date" required></label>
 <label><span class="label">Load kg</span><input type="number" id="pe-load" inputmode="decimal" step="0.25" min="0" required></label>
 <label><span class="label">Reps</span><input type="number" id="pe-reps" inputmode="numeric" step="1" min="1" required></label>
+<label class="note-field"><span class="label">Note</span><textarea id="pe-note" rows="3" placeholder="Add a note"></textarea></label>
 <button type="submit" class="log-btn">Save</button>
 <div class="pop-actions"><button type="button" class="btn-ghost" id="pe-cancel">Cancel</button><button type="button" class="btn-ghost warn" id="pe-del">Delete</button></div>
 </div></form>
@@ -246,7 +251,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!reloaded){reloaded=true;location.reload()}});
 }
 /* auto-update: when the app comes back to the screen, check GitHub for a newer version and reload */
-var APP_VERSION='2026-11-30.10',lastCheck=0;
+var APP_VERSION='2026-11-30.11',lastCheck=0;
 function checkVersion(){if(location.protocol!=='https:'||Date.now()-lastCheck<30000)return;lastCheck=Date.now();
  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
   var m=t.match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)location.reload()}).catch(function(){})}
@@ -471,7 +476,7 @@ document.getElementById('log-form').addEventListener('submit',function(ev){ev.pr
 var pop=document.getElementById('pop'),popBack=document.getElementById('pop-back'),editId=null,delArmed=false;
 function openPop(id){var e=(getLog()[curEx.n]||[]).filter(function(x){return String(x.id)===String(id)})[0];if(!e)return;
  editId=e.id;delArmed=false;document.getElementById('pe-del').textContent='Delete';
- document.getElementById('pe-date').value=e.date;document.getElementById('pe-load').value=e.load;document.getElementById('pe-reps').value=e.reps;
+ document.getElementById('pe-date').value=e.date;document.getElementById('pe-load').value=e.load;document.getElementById('pe-reps').value=e.reps;document.getElementById('pe-note').value=e.note||'';
  pop.classList.add('show');popBack.classList.add('show')}
 function closePop(){if(editId===null)return;pop.classList.remove('show');popBack.classList.remove('show');editId=null;document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}
 document.getElementById('sheet-body').addEventListener('click',function(e){var r=e.target.closest('.log-row');if(r&&curEx)openPop(r.dataset.id)});
@@ -481,7 +486,7 @@ document.getElementById('pe-del').addEventListener('click',function(){if(!delArm
 pop.addEventListener('submit',function(ev){ev.preventDefault();
  var d=document.getElementById('pe-date').value,l=parseFloat(document.getElementById('pe-load').value),r=parseInt(document.getElementById('pe-reps').value,10);
  if(!d||isNaN(l)||l<0||isNaN(r)||r<1)return;
- var all=getLog(),id=editId;(all[curEx.n]||[]).forEach(function(x){if(x.id===id){x.date=d;x.load=l;x.reps=r}});setLog(all);closePop();drawSheet()});
+ var nt=document.getElementById('pe-note').value.trim(),all=getLog(),id=editId;(all[curEx.n]||[]).forEach(function(x){if(x.id===id){x.date=d;x.load=l;x.reps=r;if(nt)x.note=nt;else delete x.note}});setLog(all);closePop();drawSheet()});
 /* swipe down to close */
 var sy=null,dy=0,st=0;
 top_.addEventListener('pointerdown',function(e){sy=e.clientY;dy=0;st=Date.now();sheet.classList.add('drag');try{top_.setPointerCapture(e.pointerId)}catch(x){}});
