@@ -148,9 +148,16 @@ button.row:active{background:var(--tint)}
 .log-msg:empty{display:none}.log-msg{grid-column:1/-1;font-size:var(--fs-small);color:var(--muted);text-align:center}
 .log-msg.pb{color:var(--ink);font-weight:700}
 details.card>summary{list-style:none;cursor:pointer}details.card>summary::-webkit-details-marker{display:none}
-details.card>summary .chev{transition:transform .2s;margin-left:6px}details.card[open]>summary .chev{transform:rotate(90deg)}
 details.card:not([open])>summary{border-bottom:0}
-.del{font:inherit;font-size:18px;line-height:1;color:var(--muted);background:transparent;border:0;padding:0 0 0 12px;cursor:pointer}
+.sheet button.row{border-top:1px solid var(--line)}.sheet #pb-rows>.row:first-child,.sheet #hist-rows>.row:first-child{border-top:0}
+.pop-back{position:fixed;inset:0;z-index:40;background:rgba(255,255,255,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);opacity:0;pointer-events:none;transition:opacity .2s}
+.pop-back.show{opacity:1;pointer-events:auto}
+.pop{position:fixed;z-index:41;left:50%;top:50%;width:min(360px,calc(100vw - 32px));transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;box-shadow:0 10px 30px rgba(17,17,17,.14)}
+.pop.show{opacity:1;pointer-events:auto;transform:translate(-50%,-50%)}
+.pop .log-grid{grid-template-columns:1fr 1fr}.pop .log-grid label:first-child{grid-column:1/-1}
+.pop-actions{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.btn-ghost{height:46px;font:inherit;font-weight:700;color:var(--ink);background:var(--bg);border:1px solid var(--line-strong);border-radius:10px;cursor:pointer}
+.btn-ghost.warn{color:#b42318;border-color:#f1c4bf}
 .r-date{color:var(--muted);font-weight:500;font-size:var(--fs-small)}
 .card.gym-off .row{opacity:.45}
 </style></head><body>
@@ -210,9 +217,19 @@ details.card:not([open])>summary{border-bottom:0}
 <p class="log-msg" id="lf-msg"></p>
 </div></form>
 <article class="card"><div class="card-head"><div class="card-title">Personal bests</div><div></div><div class="card-right" id="pb-count"></div></div><div id="pb-rows"></div></article>
-<details class="card" id="hist"><summary class="card-head"><div class="card-title">All logs</div><div></div><div class="card-right"><span id="hist-count"></span><svg class="chev" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3l5 5-5 5"/></svg></div></summary><div id="hist-rows"></div></details>
+<details class="card" id="hist"><summary class="card-head"><div class="card-title">All logs</div><div></div><div class="card-right"><span id="hist-count"></span></div></summary><div id="hist-rows"></div></details>
 </div>
 </section>
+<div class="pop-back" id="pop-back"></div>
+<form class="card pop" id="pop" autocomplete="off" role="dialog" aria-modal="true" aria-label="Edit log">
+<div class="card-head"><div class="card-title">Edit log</div><div></div><div class="card-right"></div></div>
+<div class="log-grid">
+<label><span class="label">Date</span><input type="date" id="pe-date" required></label>
+<label><span class="label">Load kg</span><input type="number" id="pe-load" inputmode="decimal" step="0.25" min="0" required></label>
+<label><span class="label">Reps</span><input type="number" id="pe-reps" inputmode="numeric" step="1" min="1" required></label>
+<button type="submit" class="log-btn">Save</button>
+<div class="pop-actions"><button type="button" class="btn-ghost" id="pe-cancel">Cancel</button><button type="button" class="btn-ghost warn" id="pe-del">Delete</button></div>
+</div></form>
 
 <script>
 (function(){
@@ -229,7 +246,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!reloaded){reloaded=true;location.reload()}});
 }
 /* auto-update: when the app comes back to the screen, check GitHub for a newer version and reload */
-var APP_VERSION='2026-11-30.7',lastCheck=0;
+var APP_VERSION='2026-11-30.8',lastCheck=0;
 function checkVersion(){if(location.protocol!=='https:'||Date.now()-lastCheck<30000)return;lastCheck=Date.now();
  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
   var m=t.match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)location.reload()}).catch(function(){})}
@@ -423,13 +440,14 @@ function byNew(a,b){return a.date<b.date?1:a.date>b.date?-1:b.id-a.id}
 function bests(list){
  var seen={},u=list.slice().sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:a.id-b.id}).filter(function(e){var k=e.load+'|'+e.reps;if(seen[k])return false;return seen[k]=1});
  return u.filter(function(e){return!u.some(function(f){return f!==e&&f.load>=e.load&&f.reps>=e.reps&&(f.load>e.load||f.reps>e.reps)})}).sort(function(a,b){return b.load-a.load||b.reps-a.reps})}
+function logRow(e){return'<button type="button" class="row log-row" data-id="'+e.id+'"><span class="s-name">'+kg(e.load)+' × '+e.reps+'</span><span class="r-date">'+dlabel(e.date)+'</span></button>'}
 function drawSheet(){
  var list=(getLog()[curEx.n]||[]).slice().sort(byNew),pb=bests(list),last=list[0];
  document.getElementById('sx-sub').textContent=curEx.plan+(last?' · Last '+kg(last.load)+' × '+last.reps+' on '+dlabel(last.date):'');
  document.getElementById('pb-count').textContent=pb.length?pb.length:'';
- document.getElementById('pb-rows').innerHTML=pb.length?pb.map(function(e){return'<div class="row"><span class="s-name">'+kg(e.load)+' × '+e.reps+'</span><span class="r-date">'+dlabel(e.date)+'</span></div>'}).join(''):'<div class="row muted"><span class="s-name">No logs yet</span><span></span></div>';
+ document.getElementById('pb-rows').innerHTML=pb.length?pb.map(logRow).join(''):'<div class="row muted"><span class="s-name">No logs yet</span><span></span></div>';
  document.getElementById('hist-count').textContent=list.length;
- document.getElementById('hist-rows').innerHTML=list.length?list.map(function(e){return'<div class="row"><span><span class="s-name">'+kg(e.load)+' × '+e.reps+'</span></span><span class="r-date">'+dlabel(e.date)+'<button type="button" class="del" data-del="'+e.id+'" aria-label="Delete log">×</button></span></div>'}).join(''):'<div class="row muted"><span class="s-name">No logs yet</span><span></span></div>'}
+ document.getElementById('hist-rows').innerHTML=list.length?list.map(logRow).join(''):'<div class="row muted"><span class="s-name">No logs yet</span><span></span></div>'}
 function openSheet(name,k){
  var g=GYM[k],e=g.ex.filter(function(x){return x[0]===name})[0];
  curEx={n:name,plan:e?e[1]:''};hide();
@@ -438,10 +456,10 @@ function openSheet(name,k){
  document.getElementById('lf-msg').textContent='';document.getElementById('lf-msg').className='log-msg';
  document.getElementById('hist').open=false;document.getElementById('sheet-body').scrollTop=0;
  drawSheet();sheet.style.transform='';sheet.classList.add('show');back.classList.add('show');sheet.setAttribute('aria-hidden','false');document.body.style.overflow='hidden'}
-function closeSheet(){if(!curEx)return;document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
+function closeSheet(){if(!curEx)return;closePop();document.activeElement&&document.activeElement.blur&&document.activeElement.blur();
  sheet.style.transform='';sheet.classList.remove('show');back.classList.remove('show');sheet.setAttribute('aria-hidden','true');document.body.style.overflow='';curEx=null}
 back.addEventListener('click',closeSheet);
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){if(editId!==null)closePop();else closeSheet()}});
 document.getElementById('log-form').addEventListener('submit',function(ev){ev.preventDefault();if(!curEx)return;
  var d=document.getElementById('lf-date').value,l=parseFloat(document.getElementById('lf-load').value),r=parseInt(document.getElementById('lf-reps').value,10),msg=document.getElementById('lf-msg');
  if(!d||isNaN(l)||l<0||isNaN(r)||r<1){msg.className='log-msg';msg.textContent='Enter a load and reps';return}
@@ -449,8 +467,21 @@ document.getElementById('log-form').addEventListener('submit',function(ev){ev.pr
  if(!setLog(all)){msg.className='log-msg';msg.textContent='Could not save on this device';return}
  var isPB=bests(list).indexOf(entry)>-1;msg.className='log-msg'+(isPB?' pb':'');msg.textContent=isPB?'New PB · '+kg(l)+' × '+r:'Logged · '+kg(l)+' × '+r;
  document.getElementById('lf-load').value='';document.getElementById('lf-reps').value='';document.activeElement.blur();drawSheet()});
-document.getElementById('hist-rows').addEventListener('click',function(e){var b=e.target.closest('[data-del]');if(!b||!curEx)return;
- var all=getLog();all[curEx.n]=(all[curEx.n]||[]).filter(function(x){return String(x.id)!==b.dataset.del});setLog(all);drawSheet()});
+/* edit / delete popup */
+var pop=document.getElementById('pop'),popBack=document.getElementById('pop-back'),editId=null,delArmed=false;
+function openPop(id){var e=(getLog()[curEx.n]||[]).filter(function(x){return String(x.id)===String(id)})[0];if(!e)return;
+ editId=e.id;delArmed=false;document.getElementById('pe-del').textContent='Delete';
+ document.getElementById('pe-date').value=e.date;document.getElementById('pe-load').value=e.load;document.getElementById('pe-reps').value=e.reps;
+ pop.classList.add('show');popBack.classList.add('show')}
+function closePop(){if(editId===null)return;pop.classList.remove('show');popBack.classList.remove('show');editId=null;document.activeElement&&document.activeElement.blur&&document.activeElement.blur()}
+document.getElementById('sheet-body').addEventListener('click',function(e){var r=e.target.closest('.log-row');if(r&&curEx)openPop(r.dataset.id)});
+popBack.addEventListener('click',closePop);document.getElementById('pe-cancel').addEventListener('click',closePop);
+document.getElementById('pe-del').addEventListener('click',function(){if(!delArmed){delArmed=true;this.textContent='Tap to confirm';return}
+ var all=getLog(),id=editId;all[curEx.n]=(all[curEx.n]||[]).filter(function(x){return x.id!==id});setLog(all);closePop();drawSheet()});
+pop.addEventListener('submit',function(ev){ev.preventDefault();
+ var d=document.getElementById('pe-date').value,l=parseFloat(document.getElementById('pe-load').value),r=parseInt(document.getElementById('pe-reps').value,10);
+ if(!d||isNaN(l)||l<0||isNaN(r)||r<1)return;
+ var all=getLog(),id=editId;(all[curEx.n]||[]).forEach(function(x){if(x.id===id){x.date=d;x.load=l;x.reps=r}});setLog(all);closePop();drawSheet()});
 /* swipe down to close */
 var sy=null,dy=0,st=0;
 top_.addEventListener('pointerdown',function(e){sy=e.clientY;dy=0;st=Date.now();sheet.classList.add('drag');try{top_.setPointerCapture(e.pointerId)}catch(x){}});

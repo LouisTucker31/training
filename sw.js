@@ -1,7 +1,7 @@
 // Offline support for the Training app.
 // Pages load from the network first (so pushed changes show straight away),
 // and fall back to the cached copy when offline.
-const CACHE = 'training-v7';
+const CACHE = 'training-v8';
 const FILES = ['./', './index.html'];
 
 self.addEventListener('install', e => {
