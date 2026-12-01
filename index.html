@@ -251,7 +251,7 @@ if('serviceWorker' in navigator&&location.protocol==='https:'){
  navigator.serviceWorker.addEventListener('controllerchange',function(){if(hadSW&&!reloaded){reloaded=true;location.reload()}});
 }
 /* auto-update: when the app comes back to the screen, check GitHub for a newer version and reload */
-var APP_VERSION='2026-11-30.11',lastCheck=0;
+var APP_VERSION='2026-12-01.1',lastCheck=0;
 function checkVersion(){if(location.protocol!=='https:'||Date.now()-lastCheck<30000)return;lastCheck=Date.now();
  fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){
   var m=t.match(/APP_VERSION='([^']+)'/);if(m&&m[1]!==APP_VERSION)location.reload()}).catch(function(){})}
@@ -261,7 +261,7 @@ window.addEventListener('pageshow',checkVersion);
 /* ---------- data ---------- */
 var GYM={
  quads:{name:'Quads & Hamstrings',ex:[['Hip thrust','4 × 6–10',1],['Leg extensions','4 × 10–15'],['Seated hamstring curls','4 × 8–12'],['Hack squat','4 × 6–10',1],['Lying hamstring curls','4 × 8–12']]},
- shoulders:{name:'Shoulders & Calves',ex:[['Dumbbell lateral raises','4 × 8–12'],['Machine lateral raises','4 × 10–15'],['Rear delt machine fly','4 × 10–15'],['Heavy shrugs','4 × 6–10',1],['Seated calf raises','4 × 10–15']]},
+ shoulders:{name:'Shoulders & Calves',ex:[['Machine shoulder press','4 × 6–10',1],['Dumbbell lateral raises','4 × 8–12'],['Machine lateral raises','4 × 10–15'],['Heavy shrugs','4 × 6–10',1],['Seated calf raises','4 × 10–15']]},
  chest:{name:'Chest & Triceps',ex:[['Bench press','4 × 3–5',1],['Incline machine press','4 × 8–12'],['Triceps pushdowns','4 × 8–12'],['Overhead triceps extensions','4 × 10–15'],['Weighted abs','4 × 10–15',1]]},
  back:{name:'Back & Biceps',ex:[['Bodyweight pull-ups','4 × 10–15',1],['Machine rows','4 × 8–12'],['Straight-arm cable pulldowns','4 × 10–15'],['Heavy hammer curls','4 × 6–8',1],['EZ-bar curls','4 × 8–12']]}
 };
